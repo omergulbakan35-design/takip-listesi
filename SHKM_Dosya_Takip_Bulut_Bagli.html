@@ -680,10 +680,10 @@ async function verifyPin() {
 }
 function changePin() {
   if (hasCloud()) return alert("Bulut modunda PIN değişikliği Code.gs üzerinden yapılır.");
-  const cur = prompt("Mevcut PIN:");
-  if (cur !== (localStorage.getItem(PIN_KEY) || "1234")) return alert("Hatalı.");
+  const cur = prompt("Mevcut PIN (varsayılan 1234):");
+  if (cur !== (localStorage.getItem(PIN_KEY) || "1234")) return alert("Hatalı PIN.");
   const next = prompt("Yeni PIN (en az 4 hane):");
-  if (!next || next.trim().length < 4) return;
+  if (!next || next.trim().length < 4) return alert("Geçerli bir PIN girin.");
   localStorage.setItem(PIN_KEY, next.trim());
   alert("PIN güncellendi.");
 }
