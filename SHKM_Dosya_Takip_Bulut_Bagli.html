@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#13263e" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="SHKM Takip" />
+<title>SHKM Harita Mühendislik - Dosya Takip</title>
+<style>
+  :root {
+    --navy: #1e3a5f;
+    --navy-dark: #13263e;
+    --slate: #334e68;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --green-bg: #dcfce7;
+    --green-fg: #166534;
+    --green-bd: #86efac;
+    --amber-bg: #fef3c7;
+    --amber-fg: #92400e;
+    --red-bg: #fee2e2;
+    --red-fg: #991b1b;
+    --blue-bg: #dbeafe;
+    --blue-fg: #1e40af;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: calc(78px + var(--safe-bottom));
+  }
+  header {
+    background: linear-gradient(135deg, var(--navy-dark), var(--navy));
+    color: #fff;
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.14);
+  }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .brand p { margin: 2px 0 0; font-size: 11px; color: #cbd5e1; }
+  .sync-pill {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    background: rgba(255,255,255,0.18);
+    color: #e2e8f0;
+  }
+  .sync-pill.online { background: #16a34a; color: #fff; }
+  .sync-pill.offline { background: #d97706; color: #fff; }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button {
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    padding: 8px 11px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    min-height: 38px;
+  }
+  button:hover { background: rgba(255,255,255,0.22); }
+  button.primary { background: #0ea5e9; border-color: #0ea5e9; color: #fff; }
+  button.admin-active { background: #16a34a; border-color: #16a34a; }
+  button.btn-light { background: #fff; color: var(--navy); border: 1px solid var(--border); }
+  button.btn-danger { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+  .install-banner {
+    display: none;
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .install-banner.show { display: flex; }
+
+  .container { max-width: 1440px; margin: 14px auto; padding: 0 12px 24px; }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    cursor: pointer;
+  }
+  .kpi .lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+  .kpi .val { font-size: 21px; font-weight: 800; color: var(--navy); margin-top: 4px; }
+  .kpi .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .panel-title {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--navy);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .stage-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 8px;
+  }
+  .stage-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    background: #f8fafc;
+    cursor: pointer;
+  }
+  .stage-card:active { transform: scale(0.98); }
+  .stage-card .name { font-size: 11px; font-weight: 600; color: var(--slate); }
+  .stage-card .count { font-size: 19px; font-weight: 800; color: var(--navy); margin-top: 3px; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  input, select {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    background: #fff;
+    color: var(--text);
+    min-height: 42px;
+    flex: 1 1 160px;
+  }
+
+  .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 1020px; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; }
+  th { background: var(--navy); color: #fff; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .mobile-cards { display: none; flex-direction: column; gap: 10px; }
+  .job-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--navy);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .job-card.tapu { border-left-color: #16a34a; background: #f0fdf4; }
+  .job-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .job-card-title { font-size: 14px; font-weight: 800; color: var(--navy); }
+  .job-card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: 12px; color: var(--muted); }
+  .job-card-grid strong { color: var(--text); }
+  .job-card-actions { display: flex; gap: 8px; margin-top: 4px; }
+  .job-card-actions button, .job-card-actions a { flex: 1; text-align: center; text-decoration: none; padding: 8px; border-radius: 8px; font-size: 12px; font-weight: 700; min-height: 38px; display: inline-flex; align-items: center; justify-content: center; }
+
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .b-green { background: var(--green-bg); color: var(--green-fg); border: 1px solid var(--green-bd); }
+  .b-red { background: var(--red-bg); color: var(--red-fg); }
+  .b-blue { background: var(--blue-bg); color: var(--blue-fg); }
+  .tapu-highlight {
+    background: var(--green-bg) !important;
+    color: var(--green-fg) !important;
+    border: 1px solid var(--green-bd) !important;
+    font-weight: 700;
+    border-radius: 6px;
+    padding: 1px 6px;
+  }
+  .finance-col.hidden-finance, .finance-kpi.hidden-finance { display: none !important; }
+
+  .nav-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .tab-btn { background: #fff; color: var(--navy); border: 1px solid var(--border); flex: 1; }
+  .tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .view-section { display: none; }
+  .view-section.active { display: block; }
+
+  .week-grid { display: grid; grid-template-columns: repeat(7, minmax(150px, 1fr)); gap: 10px; overflow-x: auto; }
+  .day-col { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px; min-height: 190px; display: flex; flex-direction: column; gap: 8px; }
+  .day-col.today { border: 2px solid #0ea5e9; background: #f0f9ff; }
+  .day-title { font-weight: 800; font-size: 12px; color: var(--navy); border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+  .day-title span { display: block; font-size: 11px; font-weight: 600; color: var(--muted); }
+  .field-card { background: #fff; border: 1px solid #cbd5e1; border-left: 4px solid var(--navy); border-radius: 8px; padding: 8px; font-size: 12px; cursor: pointer; }
+  .field-card.tapu { border-left-color: #16a34a; background: #f0fdf4; }
+  .unplanned-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+  .unplanned-card { background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.58);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 18px 18px 0 0;
+    width: 100%;
+    max-width: 980px;
+    max-height: 92vh;
+    overflow: auto;
+    padding: 18px 16px calc(20px + var(--safe-bottom));
+  }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  .modal-header h3 { margin: 0; font-size: 16px; color: var(--navy); }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field select { width: 100%; }
+
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-around;
+    padding: 6px 8px calc(6px + var(--safe-bottom));
+    z-index: 50;
+    box-shadow: 0 -4px 14px rgba(15,23,42,0.08);
+  }
+  .bottom-nav button {
+    flex: 1;
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px;
+    font-size: 11px;
+    min-height: 46px;
+  }
+  .bottom-nav button.active { color: var(--navy); font-weight: 800; }
+  .bottom-nav button.fab {
+    background: #0ea5e9;
+    color: #fff;
+    border-radius: 14px;
+    max-width: 96px;
+    font-weight: 800;
+  }
+
+  @media (max-width: 768px) {
+    .table-wrap { display: none; }
+    .mobile-cards { display: flex; }
+    .controls .desktop-only { display: none; }
+    .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+    .kpi.finance-kpi { grid-column: span 3; }
+  }
+  @media (min-width: 769px) {
+    body { padding-bottom: 24px; }
+    .bottom-nav { display: none; }
+    .modal-backdrop { align-items: center; padding: 16px; }
+    .modal { border-radius: 14px; padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>SHKM Dosya Takip <span id="syncPill" class="sync-pill">Yerel Mod</span></h1>
+    <p id="modeSubtitle">Çalışan Modu • Mobil PWA</p>
+  </div>
+  <div class="controls">
+    <button id="btnRoleToggle" onclick="toggleAdminMode()">PIN</button>
+    <button onclick="syncFromCloud()" id="btnSync">Yenile</button>
+    <button class="primary desktop-only" onclick="openJobModal()">+ Yeni Dosya</button>
+    <button class="desktop-only" onclick="exportCSV()">CSV</button>
+    <button class="desktop-only" onclick="restoreDefaultJobs()">Varsayılan</button>
+  </div>
+</header>
+
+<div class="container">
+  <div id="installBanner" class="install-banner">
+    <span><strong>SHKM Takip</strong> uygulamasını telefonuna yükleyebilirsin.</span>
+    <div style="display:flex;gap:6px;">
+      <button class="primary" onclick="installPWA()">Yükle</button>
+      <button onclick="document.getElementById('installBanner').classList.remove('show')">Kapat</button>
+    </div>
+  </div>
+
+  <div class="nav-tabs desktop-only">
+    <button class="tab-btn active" id="tabFilesBtn" onclick="switchTab('files')">Dosya Takip Paneli</button>
+    <button class="tab-btn" id="tabFieldBtn" onclick="switchTab('field')">Haftalık Arazi Planı</button>
+  </div>
+
+  <div id="viewFiles" class="view-section active">
+    <div class="kpi-grid">
+      <div class="kpi" onclick="openDrilldown('all', 'Tüm Dosyalar')">
+        <div class="lbl">Toplam</div>
+        <div class="val" id="kpiTotal">0</div>
+        <div class="sub">Tablo/Liste</div>
+      </div>
+      <div class="kpi" onclick="openDrilldown('active', 'Aktif Dosyalar')">
+        <div class="lbl">Aktif</div>
+        <div class="val" id="kpiActive">0</div>
+        <div class="sub">Devam eden</div>
+      </div>
+      <div class="kpi" onclick="openDrilldown('tapu', 'Tapu Tescil Dosyaları')">
+        <div class="lbl">Tapu Tescil</div>
+        <div class="val" id="kpiTapu" style="color:var(--green-fg)">0</div>
+        <div class="sub">Vurgulu</div>
+      </div>
+      <div class="kpi finance-kpi hidden-finance" onclick="openDrilldown('all', 'Finansal Özet')">
+        <div class="lbl">Anlaşılan Tutar</div>
+        <div class="val" id="kpiAgreed">0 ₺</div>
+        <div class="sub">Yönetici görünümü</div>
+      </div>
+      <div class="kpi finance-kpi hidden-finance" onclick="openDrilldown('all', 'Tahsilat Özeti')">
+        <div class="lbl">Tahsil Edilen / Kalan</div>
+        <div class="val" id="kpiCollected">0 ₺</div>
+        <div class="sub" id="kpiBalanceSub">Kalan: 0 ₺</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <span>Aşamalara Göre Dosya Sayıları (Üstüne Basınca Açılır)</span>
+      </div>
+      <div class="stage-grid" id="stageGrid"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <span>İş Listesi</span>
+        <span id="listCountLabel" style="font-size:12px;color:var(--muted);">0 kayıt</span>
+      </div>
+      <div class="toolbar">
+        <input type="text" id="searchInput" placeholder="Dosya no, ilçe, mahalle, malik, telefon ara..." oninput="renderAll()" />
+        <select id="filterStage" onchange="renderAll()"><option value="">Tüm Aşamalar</option></select>
+        <select id="filterStaff" onchange="renderAll()"><option value="">Tüm Personel</option></select>
+        <select id="filterJobType" onchange="renderAll()"><option value="">Tüm İş Türleri</option></select>
+        <button class="btn-light" onclick="resetFilters()">Temizle</button>
+      </div>
+
+      <div class="mobile-cards" id="mobileCards"></div>
+
+      <div class="table-wrap">
+        <table id="mainTable">
+          <thead>
+            <tr>
+              <th onclick="setSort('dosyaNo')">Dosya No</th>
+              <th onclick="setSort('kayitTarihi')">Kayıt Tarihi</th>
+              <th onclick="setSort('isTuru')">İş Türü</th>
+              <th onclick="setSort('ilce')">İlçe / Mahalle</th>
+              <th onclick="setSort('adaParsel')">Ada / Parsel</th>
+              <th onclick="setSort('malik')">Malik / Müteahhit</th>
+              <th onclick="setSort('personel')">Sorumlu Personel</th>
+              <th onclick="setSort('asama')">Dosya Aşaması</th>
+              <th onclick="setSort('telefon')">İrtibat Numarası</th>
+              <th class="finance-col hidden-finance" onclick="setSort('anlasilan')">Anlaşılan (₺)</th>
+              <th class="finance-col hidden-finance" onclick="setSort('tahsil')">Tahsil (₺)</th>
+              <th class="finance-col hidden-finance" onclick="setSort('bakiye')">Bakiye (₺)</th>
+              <th onclick="setSort('aciklama')">Açıklama</th>
+              <th>İşlem</th>
+            </tr>
+          </thead>
+          <tbody id="mainTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="viewField" class="view-section">
+    <div class="panel">
+      <div class="panel-title">
+        <span>Arazi Planı (Haftalık)</span>
+        <span id="weekRangeLabel" style="font-size:12px;color:var(--muted);"></span>
+      </div>
+      <div class="toolbar">
+        <button class="btn-light" onclick="shiftWeek(-7)">Önceki</button>
+        <button class="btn-light" onclick="goCurrentWeek()">Bu hafta</button>
+        <button class="btn-light" onclick="shiftWeek(7)">Sonraki</button>
+        <select id="fieldStaffFilter" onchange="renderFieldPlan()"><option value="">Tüm Personel</option></select>
+      </div>
+      <div class="week-grid" id="weekGrid"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">
+        <span>Gün verilmemiş arazi işleri</span>
+        <span id="unplannedCountLabel" style="font-size:12px;color:var(--muted);">0 iş</span>
+      </div>
+      <div class="unplanned-list" id="unplannedList"></div>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <button class="active" id="navFiles" onclick="switchTab('files')"><span>Dosyalar</span></button>
+  <button class="fab" onclick="openJobModal()"><span>+ Yeni</span></button>
+  <button id="navField" onclick="switchTab('field')"><span>Arazi</span></button>
+</nav>
+
+<!-- Drilldown Modal -->
+<div class="modal-backdrop" id="drillModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="drillTitle">Dosya Listesi</h3>
+      <button class="btn-light" onclick="closeModal('drillModal')">Kapat</button>
+    </div>
+    <div class="mobile-cards" id="drillMobileCards"></div>
+    <div class="table-wrap">
+      <table style="min-width:960px;">
+        <thead>
+          <tr>
+            <th>Dosya No</th>
+            <th>İş Türü</th>
+            <th>İlçe / Mahalle</th>
+            <th>Ada / Parsel</th>
+            <th>Malik</th>
+            <th>İrtibat Numarası</th>
+            <th>Sorumlu Personel</th>
+            <th>Dosya Aşaması</th>
+            <th class="finance-col hidden-finance">Bakiye (₺)</th>
+          </tr>
+        </thead>
+        <tbody id="drillTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Job Modal -->
+<div class="modal-backdrop" id="jobModal">
+  <div class="modal" style="max-width:760px;">
+    <div class="modal-header">
+      <h3 id="jobModalTitle">Yeni Dosya Ekle</h3>
+      <button class="btn-light" onclick="closeModal('jobModal')">Kapat</button>
+    </div>
+    <form id="jobForm" onsubmit="saveJob(event)">
+      <input type="hidden" id="editIndex" value="-1" />
+      <div class="form-grid">
+        <div class="field">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+            <label style="margin:0;">Dosya No</label>
+            <label style="margin:0;font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer;color:var(--navy);">
+              <input type="checkbox" id="fDosyaManual" onchange="toggleManualDosyaNo()" style="width:auto;min-height:auto;" />
+              Manuel
+            </label>
+          </div>
+          <input type="text" id="fDosyaNo" required readonly style="background:#f8fafc;" />
+        </div>
+        <div class="field"><label>Kayıt Tarihi</label><input type="date" id="fKayit" required onchange="onKayitDateChange()" /></div>
+        <div class="field">
+          <label>İş Türü</label>
+          <select id="fIsTuruSelect" onchange="handleSelectCustom(this, 'fIsTuruCustom')"></select>
+          <input type="text" id="fIsTuruCustom" placeholder="Yeni iş türü yazın..." style="display:none;margin-top:6px;" list="jobTypeList" />
+        </div>
+        <div class="field"><label>İlçe</label><input type="text" id="fIlce" required /></div>
+        <div class="field"><label>Mahalle / Köy</label><input type="text" id="fMahalle" required /></div>
+        <div class="field"><label>Ada</label><input type="text" id="fAda" inputmode="numeric" /></div>
+        <div class="field"><label>Parsel</label><input type="text" id="fParsel" inputmode="numeric" /></div>
+        <div class="field"><label>Malik / Müteahhit</label><input type="text" id="fMalik" required /></div>
+        <div class="field"><label>İrtibat Numarası</label><input type="tel" id="fTelefon" placeholder="05XX XXX XX XX" /></div>
+        <div class="field">
+          <label>Sorumlu Personel</label>
+          <select id="fPersonelSelect" onchange="handleSelectCustom(this, 'fPersonelCustom')"></select>
+          <input type="text" id="fPersonelCustom" placeholder="Yeni personel adı yazın..." style="display:none;margin-top:6px;" list="staffList" />
+        </div>
+        <div class="field"><label>Dosya Aşaması</label><select id="fAsama"></select></div>
+        <div class="field"><label>Arazi Günü (Plan)</label><input type="date" id="fAraziTarihi" /></div>
+        <div class="field finance-col hidden-finance"><label>Anlaşılan Tutar (₺)</label><input type="number" id="fAnlasilan" min="0" step="100" value="0" /></div>
+        <div class="field finance-col hidden-finance"><label>Tahsil Edilen (₺)</label><input type="number" id="fTahsil" min="0" step="100" value="0" /></div>
+        <div class="field" style="grid-column: 1 / -1;"><label>Açıklama / Notlar</label><input type="text" id="fAciklama" /></div>
+        <div class="field" style="grid-column: 1 / -1;">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="fSaveLists" checked style="width:auto;min-height:auto;" />
+            Yeni iş türü ve personeli listeye kaydet
+          </label>
+        </div>
+      </div>
+      <datalist id="jobTypeList"></datalist>
+      <datalist id="staffList"></datalist>
+      <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn-light" onclick="closeModal('jobModal')">İptal</button>
+        <button type="submit" class="primary">Kaydet</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- PIN Modal -->
+<div class="modal-backdrop" id="pinModal">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header">
+      <h3>Yönetici Girişi</h3>
+      <button class="btn-light" onclick="closeModal('pinModal')">Kapat</button>
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin-top:0;">Finansal sütunlar için PIN (varsayılan: <strong>1234</strong>).</p>
+    <input type="password" id="pinInput" inputmode="numeric" placeholder="PIN kodu" style="width:100%;margin-bottom:12px;" />
+    <div style="display:flex;gap:8px;justify-content:space-between;">
+      <button type="button" class="btn-light" onclick="changePin()">PIN Değiştir</button>
+      <button type="button" class="primary" onclick="verifyPin()">Giriş Yap</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbyf4Fj_-A3BHtOrqov0AyjMNZNVtydaX8NllIRmsIC2X1Bv6LNmKe0jmuMEeMCWDKY/exec";
+const STORAGE_KEY = "shkm_files_v3";
+const LISTS_KEY = "shkm_lists_v1";
+const PIN_KEY = "shkm_admin_pin_v1";
+
+const DEFAULT_JOB_TYPES = [
+  "Aplikasyon / Yer Gösterme","İfraz (Taksim)","Yolaterk","Tevhit","İhdas Yoluyla Parsel Oluşturma",
+  "18. Madde Uygulaması","T.U.S.","Yapı Aplikasyon Projesi","Cins Değişikliği","İmar Barışı",
+  "Kat İrtifakı / Kat Mülkiyeti","Rıza-i Taksim Krokisi","Halihazır Harita Tapımı","Plankote",
+  "Hafriyat Hesabı","Fenni Mesuliyet","Yol Profili","ENH Profili","Şantiye Hizmeti"
+];
+const DEFAULT_STAFF = ["Emrullah GÜLBAKAN","Giray BULUT","Personel 3 (Arazi)","Personel 4","Personel 5"];
+const STAGES = [
+  "1 - Evrak Bekliyor","2 - Arazi Ölçümü","3 - Büro Çizim","4 - Belediyede",
+  "5 - Kadastroda","6 - Tapu Tescil","7 - Düzeltme / İade","8 - Tamamlandı"
+];
+const DEFAULT_JOBS = [
+  { dosyaNo:"2026-001", kayitTarihi:"2026-11-18", isTuru:"İfraz (Taksim)", ilce:"Menemen", mahalle:"Ulukent", ada:"1452", parsel:"4", malik:"Ahmet Yılmaz", telefon:"0532 555 11 22", personel:"Emrullah GÜLBAKAN", asama:"4 - Belediyede", sonIslem:"2026-12-08", anlasilan:45000, tahsil:20000, aciklama:"Encümen kararı bekleniyor." },
+  { dosyaNo:"2026-002", kayitTarihi:"2026-11-25", isTuru:"Cins Değişikliği", ilce:"Menemen", mahalle:"Koyundere", ada:"312", parsel:"18", malik:"Kaya Yapı İnş. Ltd.", telefon:"0533 444 33 11", personel:"Giray BULUT", asama:"5 - Kadastroda", sonIslem:"2026-12-14", anlasilan:32000, tahsil:32000, aciklama:"Yapı kullanma izin belgesi eklendi." },
+  { dosyaNo:"2026-003", kayitTarihi:"2026-12-02", isTuru:"Aplikasyon / Yer Gösterme", ilce:"Menemen", mahalle:"Mermerli", ada:"108", parsel:"7", malik:"Mehmet Demir", telefon:"0542 333 22 44", personel:"Personel 3 (Arazi)", asama:"8 - Tamamlandı", sonIslem:"2026-12-05", anlasilan:8500, tahsil:8500, aciklama:"Aplikasyon krokisi teslim edildi." },
+  { dosyaNo:"2026-004", kayitTarihi:"2026-12-10", isTuru:"Kat İrtifakı / Kat Mülkiyeti", ilce:"Çiğli", mahalle:"Ataşehir", ada:"8410", parsel:"2", malik:"Ege Konut A.Ş.", telefon:"0530 777 88 99", personel:"Giray BULUT", asama:"3 - Büro Çizim", sonIslem:"2026-12-19", anlasilan:55000, tahsil:25000, aciklama:"Mimari proje kat planları kontrol ediliyor." },
+  { dosyaNo:"2026-005", kayitTarihi:"2026-12-12", isTuru:"İhdas Yoluyla Parsel Oluşturma", ilce:"Menemen", mahalle:"Asarlık", ada:"519", parsel:"11", malik:"Fatma Şahin", telefon:"0505 666 55 44", personel:"Emrullah GÜLBAKAN", asama:"7 - Düzeltme / İade", sonIslem:"2026-12-18", anlasilan:28000, tahsil:10000, aciklama:"Kadastro kontrol eksikleri giderilecek." },
+  { dosyaNo:"2026-006", kayitTarihi:"2026-12-17", isTuru:"Yapı Aplikasyon Projesi", ilce:"Foça", mahalle:"Yenifoça", ada:"224", parsel:"9", malik:"Mustafa Aydın", telefon:"0535 222 11 00", personel:"Personel 3 (Arazi)", asama:"2 - Arazi Ölçümü", sonIslem:"2026-12-20", anlasilan:12000, tahsil:0, aciklama:"Saha randevusu planlandı." },
+  { dosyaNo:"2026-007", kayitTarihi:"2026-12-19", isTuru:"Halihazır Harita Tapımı", ilce:"Menemen", mahalle:"Seyrek", ada:"74", parsel:"3", malik:"Ali Öztürk", telefon:"0544 999 00 11", personel:"Emrullah GÜLBAKAN", asama:"1 - Evrak Bekliyor", sonIslem:"2026-12-21", anlasilan:22000, tahsil:5000, aciklama:"Veraset ilamı ve vekaletname bekleniyor." },
+  { dosyaNo:"2026-008", kayitTarihi:"2026-11-10", isTuru:"Tevhit", ilce:"Aliağa", mahalle:"Yeni Mah.", ada:"612", parsel:"15", malik:"Kuzey Lojistik", telefon:"0532 888 77 66", personel:"Personel 4", asama:"6 - Tapu Tescil", sonIslem:"2026-12-16", anlasilan:60000, tahsil:45000, aciklama:"Tapu tescil harcı yatırıldı, imza bekleniyor." }
+];
+
+let isAdmin = false, sessionPin = "", sortKey = "dosyaNo", sortAsc = true, activeTab = "files";
+let weekAnchorDate = getMondayOfWeek(new Date());
+let deferredPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById("installBanner").classList.add("show");
+});
+async function installPWA() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById("installBanner").classList.remove("show");
+}
+
+function setupPWA() {
+  try {
+    const manifest = {
+      name: "SHKM Dosya Takip",
+      short_name: "SHKM Takip",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#f1f5f9",
+      theme_color: "#13263e",
+      icons: [{ src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='24' fill='%2313263e'/%3E%3Ctext x='64' y='78' text-anchor='middle' font-size='44' fill='%23fff' font-family='Arial'%3ESHKM%3C/text%3E%3C/svg%3E", sizes: "128x128", type: "image/svg+xml" }]
+    };
+    const mBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+    const link = document.createElement("link");
+    link.rel = "manifest";
+    link.href = URL.createObjectURL(mBlob);
+    document.head.appendChild(link);
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      const swCode = "self.addEventListener('fetch', e => { if (e.request.method !== 'GET') return; e.respondWith(fetch(e.request).catch(() => caches.match(e.request))); });";
+      const swBlob = new Blob([swCode], { type: "application/javascript" });
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+    }
+  } catch {}
+}
+
+function hasCloud() { return typeof API_URL === "string" && API_URL.trim().startsWith("https://"); }
+function setSyncStatus(mode, text) { const p = document.getElementById("syncPill"); p.className = "sync-pill " + (mode || ""); p.textContent = text; }
+function loadJobs() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) { localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_JOBS)); return structuredClone(DEFAULT_JOBS); }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length ? parsed : structuredClone(DEFAULT_JOBS);
+  } catch { return structuredClone(DEFAULT_JOBS); }
+}
+function saveJobs(jobs) { localStorage.setItem(STORAGE_KEY, JSON.stringify(jobs)); }
+function loadLists() {
+  try {
+    const raw = localStorage.getItem(LISTS_KEY);
+    if (!raw) return { jobTypes: [...DEFAULT_JOB_TYPES], staff: [...DEFAULT_STAFF] };
+    const p = JSON.parse(raw);
+    return {
+      jobTypes: Array.from(new Set([...DEFAULT_JOB_TYPES, ...(p.jobTypes || [])])),
+      staff: Array.from(new Set([...DEFAULT_STAFF, ...(p.staff || [])]))
+    };
+  } catch { return { jobTypes: [...DEFAULT_JOB_TYPES], staff: [...DEFAULT_STAFF] }; }
+}
+function saveLists(l) { localStorage.setItem(LISTS_KEY, JSON.stringify(l)); }
+
+async function syncFromCloud() {
+  if (!hasCloud()) return setSyncStatus("", "Yerel Mod");
+  setSyncStatus("", "Eşitleniyor...");
+  try {
+    const res = await fetch(`${API_URL}?action=list${isAdmin && sessionPin ? `&pin=${encodeURIComponent(sessionPin)}` : ""}`);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "API hatası");
+    if (Array.isArray(data.jobs) && data.jobs.length) saveJobs(data.jobs);
+    if (data.lists) {
+      const cur = loadLists();
+      saveLists({
+        jobTypes: Array.from(new Set([...cur.jobTypes, ...(data.lists.jobTypes || [])])),
+        staff: Array.from(new Set([...cur.staff, ...(data.lists.staff || [])]))
+      });
+    }
+    setSyncStatus("online", "Bulut Bağlı");
+    renderAll();
+  } catch { setSyncStatus("offline", "Çevrimdışı"); }
+}
+async function pushUpsertToCloud(record, saveListsFlag) {
+  if (!hasCloud()) return;
+  try {
+    await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "upsert", pin: isAdmin ? sessionPin : "", record, saveLists: !!saveListsFlag }) });
+    setSyncStatus("online", "Kaydedildi");
+  } catch { setSyncStatus("offline", "Yerel"); }
+}
+async function pushDeleteToCloud(dosyaNo) {
+  if (!hasCloud()) return;
+  try {
+    await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "delete", pin: isAdmin ? sessionPin : "", dosyaNo }) });
+    setSyncStatus("online", "Güncellendi");
+  } catch { setSyncStatus("offline", "Yerel"); }
+}
+function restoreDefaultJobs() {
+  if (hasCloud()) return alert("Bulut bağlıyken varsayılan liste geri yükleme devre dışı.");
+  if (!confirm("Varsayılan 8 dosya geri yüklensin mi?")) return;
+  saveJobs(DEFAULT_JOBS); renderAll();
+}
+function toggleAdminMode() {
+  if (isAdmin) { isAdmin = false; sessionPin = ""; applyRoleUI(); renderAll(); if (hasCloud()) syncFromCloud(); return; }
+  document.getElementById("pinInput").value = "";
+  document.getElementById("pinModal").classList.add("open");
+}
+async function verifyPin() {
+  const entered = document.getElementById("pinInput").value.trim();
+  if (hasCloud()) {
+    try {
+      const res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "verifyPin", pin: entered }) });
+      const data = await res.json();
+      if (data.ok) { isAdmin = true; sessionPin = entered; closeModal("pinModal"); applyRoleUI(); await syncFromCloud(); }
+      else alert("Hatalı PIN.");
+      return;
+    } catch {}
+  }
+  if (entered === (localStorage.getItem(PIN_KEY) || "1234")) { isAdmin = true; sessionPin = entered; closeModal("pinModal"); applyRoleUI(); renderAll(); }
+  else alert("Hatalı PIN.");
+}
+function changePin() {
+  if (hasCloud()) return alert("Bulut modunda PIN değişikliği Code.gs üzerinden yapılır.");
+  const cur = prompt("Mevcut PIN:");
+  if (cur !== (localStorage.getItem(PIN_KEY) || "1234")) return alert("Hatalı.");
+  const next = prompt("Yeni PIN (en az 4 hane):");
+  if (!next || next.trim().length < 4) return;
+  localStorage.setItem(PIN_KEY, next.trim());
+  alert("PIN güncellendi.");
+}
+function applyRoleUI() {
+  const btn = document.getElementById("btnRoleToggle");
+  document.querySelectorAll(".finance-col, .finance-kpi").forEach(el => el.classList.toggle("hidden-finance", !isAdmin));
+  btn.textContent = isAdmin ? "PIN Açık" : "PIN";
+  btn.classList.toggle("admin-active", isAdmin);
+  document.getElementById("modeSubtitle").textContent = isAdmin ? "Yönetici Modu • Mobil PWA" : "Çalışan Modu • Mobil PWA";
+}
+function formatTL(n) { return Number(n || 0).toLocaleString("tr-TR") + " ₺"; }
+function isTapuTescil(str) { return String(str || "").toLowerCase().includes("tapu tescil"); }
+function escapeHtml(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function highlightTapuText(str) {
+  const s = String(str || "");
+  return isTapuTescil(s) ? s.replace(/(tapu tescil)/gi, '<span class="tapu-highlight">$1</span>') : escapeHtml(s);
+}
+function phoneLink(tel) {
+  if (!tel) return "";
+  const clean = String(tel).replace(/\s+/g, "");
+  return `<a href="tel:${escapeHtml(clean)}" style="color:var(--navy);text-decoration:none;font-weight:700;">${escapeHtml(tel)}</a>`;
+}
+
+function populateSelects() {
+  const lists = loadLists();
+  const fStage = document.getElementById("filterStage"), fStaff = document.getElementById("filterStaff"), fType = document.getElementById("filterJobType");
+  const cur = [fStage.value, fStaff.value, fType.value];
+  fStage.innerHTML = '<option value="">Tüm Aşamalar</option>' + STAGES.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+  fStaff.innerHTML = '<option value="">Tüm Personel</option>' + lists.staff.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+  fType.innerHTML = '<option value="">Tüm İş Türleri</option>' + lists.jobTypes.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+  [fStage.value, fStaff.value, fType.value] = cur;
+
+  document.getElementById("fIsTuruSelect").innerHTML = lists.jobTypes.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("") + '<option value="__CUSTOM__">+ Yeni Yaz...</option>';
+  document.getElementById("fPersonelSelect").innerHTML = lists.staff.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("") + '<option value="__CUSTOM__">+ Yeni Kişi...</option>';
+  document.getElementById("fAsama").innerHTML = STAGES.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+  document.getElementById("jobTypeList").innerHTML = lists.jobTypes.map(t => `<option value="${escapeHtml(t)}"></option>`).join("");
+  document.getElementById("staffList").innerHTML = lists.staff.map(p => `<option value="${escapeHtml(p)}"></option>`).join("");
+}
+function handleSelectCustom(el, id) { const inp = document.getElementById(id); inp.style.display = el.value === "__CUSTOM__" ? "block" : "none"; if (el.value === "__CUSTOM__") inp.focus(); }
+
+function getFilteredJobs() {
+  const jobs = loadJobs();
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const st = document.getElementById("filterStage").value, sp = document.getElementById("filterStaff").value, jt = document.getElementById("filterJobType").value;
+  return jobs.filter(j => {
+    if (st && j.asama !== st) return false;
+    if (sp && j.personel !== sp) return false;
+    if (jt && j.isTuru !== jt) return false;
+    if (q && !`${j.dosyaNo} ${j.ilce} ${j.mahalle} ${j.ada} ${j.parsel} ${j.malik} ${j.telefon} ${j.isTuru} ${j.personel} ${j.asama} ${j.aciklama}`.toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a, b) => {
+    let va = sortKey === "adaParsel" ? `${a.ada}/${a.parsel}` : sortKey === "bakiye" ? (a.anlasilan||0)-(a.tahsil||0) : (a[sortKey] ?? "");
+    let vb = sortKey === "adaParsel" ? `${b.ada}/${b.parsel}` : sortKey === "bakiye" ? (b.anlasilan||0)-(b.tahsil||0) : (b[sortKey] ?? "");
+    return typeof va === "number" && typeof vb === "number" ? (sortAsc ? va - vb : vb - va) : (sortAsc ? String(va).localeCompare(String(vb), "tr") : String(vb).localeCompare(String(va), "tr"));
+  });
+}
+function setSort(k) { sortKey === k ? sortAsc = !sortAsc : (sortKey = k, sortAsc = true); renderAll(); }
+function resetFilters() { ["searchInput","filterStage","filterStaff","filterJobType"].forEach(id => document.getElementById(id).value = ""); renderAll(); }
+
+function renderAll() {
+  populateSelects();
+  const allJobs = loadJobs(), filtered = getFilteredJobs();
+  const agreed = allJobs.reduce((s, j) => s + Number(j.anlasilan || 0), 0);
+  const collected = allJobs.reduce((s, j) => s + Number(j.tahsil || 0), 0);
+  document.getElementById("kpiTotal").textContent = allJobs.length;
+  document.getElementById("kpiActive").textContent = allJobs.filter(j => j.asama !== "8 - Tamamlandı").length;
+  document.getElementById("kpiTapu").textContent = allJobs.filter(j => isTapuTescil(j.asama) || isTapuTescil(j.isTuru)).length;
+  document.getElementById("kpiAgreed").textContent = formatTL(agreed);
+  document.getElementById("kpiCollected").textContent = formatTL(collected);
+  document.getElementById("kpiBalanceSub").textContent = "Kalan: " + formatTL(agreed - collected);
+
+  document.getElementById("stageGrid").innerHTML = STAGES.map(st => {
+    const cnt = allJobs.filter(j => j.asama === st).length;
+    const tapu = isTapuTescil(st);
+    return `<div class="stage-card" onclick="openDrilldown('stage:${encodeURIComponent(st)}', '${escapeHtml(st)}')">
+      <div class="name">${tapu ? `<span class="tapu-highlight">${escapeHtml(st)}</span>` : escapeHtml(st)}</div>
+      <div class="count" style="${tapu ? 'color:var(--green-fg)' : ''}">${cnt}</div>
+    </div>`;
+  }).join("");
+  document.getElementById("listCountLabel").textContent = `${filtered.length} kayıt`;
+
+  document.getElementById("mainTableBody").innerHTML = filtered.map(j => {
+    const idx = allJobs.findIndex(x => x.dosyaNo === j.dosyaNo && x.malik === j.malik && x.kayitTarihi === j.kayitTarihi);
+    const bakiye = Number(j.anlasilan || 0) - Number(j.tahsil || 0);
+    const cls = isTapuTescil(j.asama) || j.asama.startsWith("8") ? "badge b-green" : j.asama.startsWith("7") ? "badge b-red" : "badge b-blue";
+    return `<tr>
+      <td><strong>${escapeHtml(j.dosyaNo)}</strong></td>
+      <td>${escapeHtml(j.kayitTarihi)}</td>
+      <td>${highlightTapuText(j.isTuru)}</td>
+      <td>${escapeHtml(j.ilce)} / ${escapeHtml(j.mahalle)}</td>
+      <td>${escapeHtml(j.ada)} / ${escapeHtml(j.parsel)}</td>
+      <td>${escapeHtml(j.malik)}</td>
+      <td>${escapeHtml(j.personel)}</td>
+      <td><span class="${cls}">${escapeHtml(j.asama)}</span></td>
+      <td>${phoneLink(j.telefon)}</td>
+      <td class="num finance-col ${isAdmin ? "" : "hidden-finance"}">${formatTL(j.anlasilan)}</td>
+      <td class="num finance-col ${isAdmin ? "" : "hidden-finance"}">${formatTL(j.tahsil)}</td>
+      <td class="num finance-col ${isAdmin ? "" : "hidden-finance"}">${formatTL(bakiye)}</td>
+      <td>${highlightTapuText(j.aciklama || "")}</td>
+      <td style="white-space:nowrap;"><button class="btn-light" onclick="openJobModal(${idx})">Düzenle</button> <button class="btn-danger" onclick="deleteJob(${idx})">Sil</button></td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("mobileCards").innerHTML = filtered.map(j => {
+    const idx = allJobs.findIndex(x => x.dosyaNo === j.dosyaNo && x.malik === j.malik && x.kayitTarihi === j.kayitTarihi);
+    const tapu = isTapuTescil(j.asama) || isTapuTescil(j.isTuru);
+    const bakiye = Number(j.anlasilan || 0) - Number(j.tahsil || 0);
+    return `<div class="job-card ${tapu ? "tapu" : ""}">
+      <div class="job-card-top">
+        <span class="job-card-title">${escapeHtml(j.dosyaNo)} • ${highlightTapuText(j.isTuru)}</span>
+        <span class="badge ${tapu ? "b-green" : "b-blue"}">${escapeHtml(j.asama)}</span>
+      </div>
+      <div class="job-card-grid">
+        <div><strong>Yer:</strong> ${escapeHtml(j.ilce)} / ${escapeHtml(j.mahalle)}</div>
+        <div><strong>Ada/Parsel:</strong> ${escapeHtml(j.ada)}/${escapeHtml(j.parsel)}</div>
+        <div><strong>Malik:</strong> ${escapeHtml(j.malik)}</div>
+        <div><strong>Personel:</strong> ${escapeHtml(j.personel)}</div>
+        <div><strong>Tel:</strong> ${phoneLink(j.telefon)}</div>
+        ${isAdmin ? `<div><strong>Bakiye:</strong> ${formatTL(bakiye)}</div>` : ""}
+      </div>
+      ${j.aciklama ? `<div style="font-size:12px;color:var(--muted);">${highlightTapuText(j.aciklama)}</div>` : ""}
+      <div class="job-card-actions">
+        ${j.telefon ? `<a class="btn-light" href="tel:${escapeHtml(String(j.telefon).replace(/\s+/g,''))}">Ara</a>` : ""}
+        <button class="btn-light" onclick="openJobModal(${idx})">Düzenle</button>
+        <button class="btn-danger" onclick="deleteJob(${idx})">Sil</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function openDrilldown(mode, title) {
+  const jobs = loadJobs();
+  let rows = mode === "active" ? jobs.filter(j => j.asama !== "8 - Tamamlandı")
+    : mode === "tapu" ? jobs.filter(j => isTapuTescil(j.asama) || isTapuTescil(j.isTuru))
+    : mode.startsWith("stage:") ? jobs.filter(j => j.asama === decodeURIComponent(mode.slice(6))) : jobs;
+  document.getElementById("drillTitle").textContent = `${title} (${rows.length})`;
+  document.getElementById("drillTableBody").innerHTML = rows.map(j => `<tr>
+    <td><strong>${escapeHtml(j.dosyaNo)}</strong></td><td>${highlightTapuText(j.isTuru)}</td>
+    <td>${escapeHtml(j.ilce)} / ${escapeHtml(j.mahalle)}</td><td>${escapeHtml(j.ada||"")} / ${escapeHtml(j.parsel||"")}</td>
+    <td>${escapeHtml(j.malik)}</td><td>${phoneLink(j.telefon)}</td><td>${escapeHtml(j.personel)}</td>
+    <td>${highlightTapuText(j.asama)}</td>
+    <td class="num finance-col ${isAdmin ? "" : "hidden-finance"}">${formatTL((j.anlasilan||0)-(j.tahsil||0))}</td>
+  </tr>`).join("");
+  document.getElementById("drillMobileCards").innerHTML = rows.map(j => `<div class="job-card ${isTapuTescil(j.asama) ? "tapu" : ""}">
+    <div class="job-card-top"><span class="job-card-title">${escapeHtml(j.dosyaNo)} • ${escapeHtml(j.malik)}</span><span>${phoneLink(j.telefon)}</span></div>
+    <div style="font-size:12px;color:var(--muted);">${escapeHtml(j.ilce)} / ${escapeHtml(j.mahalle)} • Ada/Parsel: ${escapeHtml(j.ada||"")}/${escapeHtml(j.parsel||"")} • ${escapeHtml(j.personel)}</div>
+  </div>`).join("");
+  document.getElementById("drillModal").classList.add("open");
+}
+
+function getMondayOfWeek(d) { const c = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const day = c.getDay(); c.setDate(c.getDate() + (day === 0 ? -6 : 1 - day)); return c; }
+function toISODate(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function formatTRShort(d) { const m = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"]; return `${d.getDate()} ${m[d.getMonth()]}`; }
+function switchTab(tab) {
+  activeTab = tab;
+  document.getElementById("viewFiles").classList.toggle("active", tab === "files");
+  document.getElementById("viewField").classList.toggle("active", tab === "field");
+  document.getElementById("tabFilesBtn")?.classList.toggle("active", tab === "files");
+  document.getElementById("tabFieldBtn")?.classList.toggle("active", tab === "field");
+  document.getElementById("navFiles")?.classList.toggle("active", tab === "files");
+  document.getElementById("navField")?.classList.toggle("active", tab === "field");
+  if (tab === "field") renderFieldPlan();
+}
+function shiftWeek(days) { weekAnchorDate.setDate(weekAnchorDate.getDate() + days); renderFieldPlan(); }
+function goCurrentWeek() { weekAnchorDate = getMondayOfWeek(new Date()); renderFieldPlan(); }
+function isFieldJob(j) { const st = String(j.asama||""), jt = String(j.isTuru||"").toLowerCase(); return Boolean(j.araziTarihi) || st.startsWith("2 -") || jt.includes("aplikasyon") || jt.includes("halihazır"); }
+
+function renderFieldPlan() {
+  const lists = loadLists(), sel = document.getElementById("fieldStaffFilter"), cur = sel.value;
+  sel.innerHTML = '<option value="">Tüm Personel</option>' + lists.staff.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+  sel.value = cur;
+  const allJobs = loadJobs(), jobs = allJobs.filter(j => !cur || j.personel === cur);
+  const days = ["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"].map((label, i) => {
+    const d = new Date(weekAnchorDate.getFullYear(), weekAnchorDate.getMonth(), weekAnchorDate.getDate() + i);
+    return { date: d, iso: toISODate(d), label };
+  });
+  const todayISO = toISODate(new Date());
+  document.getElementById("weekRangeLabel").textContent = `${formatTRShort(days[0].date)} – ${formatTRShort(days[6].date)}`;
+  document.getElementById("weekGrid").innerHTML = days.map(day => {
+    const cards = jobs.filter(j => j.araziTarihi === day.iso).map(j => {
+      const idx = allJobs.findIndex(x => x.dosyaNo === j.dosyaNo && x.malik === j.malik && x.kayitTarihi === j.kayitTarihi);
+      return `<div class="field-card ${isTapuTescil(j.isTuru)||isTapuTescil(j.asama)?"tapu":""}" onclick="openJobModal(${idx})">
+        <strong>${escapeHtml(j.dosyaNo)}</strong> • ${escapeHtml(j.ilce)}<br/>${highlightTapuText(j.isTuru)}<br/><span style="color:var(--muted)">${escapeHtml(j.mahalle)} • ${escapeHtml(j.personel)}</span>
+      </div>`;
+    }).join("");
+    return `<div class="day-col ${day.iso===todayISO?"today":""}"><div class="day-title">${day.label}<span>${formatTRShort(day.date)}</span></div>${cards || '<span style="font-size:11px;color:#94a3b8;">Boş</span>'}</div>`;
+  }).join("");
+  const unplanned = jobs.filter(j => !j.araziTarihi && isFieldJob(j) && j.asama !== "8 - Tamamlandı");
+  document.getElementById("unplannedCountLabel").textContent = `${unplanned.length} iş`;
+  document.getElementById("unplannedList").innerHTML = unplanned.map(j => {
+    const idx = allJobs.findIndex(x => x.dosyaNo === j.dosyaNo && x.malik === j.malik && x.kayitTarihi === j.kayitTarihi);
+    return `<div class="unplanned-card"><div><strong>${escapeHtml(j.dosyaNo)}</strong> — ${highlightTapuText(j.isTuru)}</div><div style="color:var(--muted)">${escapeHtml(j.ilce)} / ${escapeHtml(j.mahalle)} • ${escapeHtml(j.personel)}</div><div style="display:flex;gap:6px;"><input type="date" value="${todayISO}" id="planDate_${idx}" style="min-height:34px;padding:4px;"/><button class="btn-light" onclick="assignFieldDate(${idx})">Ata</button></div></div>`;
+  }).join("") || '<div style="font-size:12px;color:var(--muted)">Planlanmamış arazi işi yok.</div>';
+}
+async function assignFieldDate(index) {
+  const inp = document.getElementById(`planDate_${index}`); if (!inp?.value) return;
+  const jobs = loadJobs(); if (!jobs[index]) return;
+  jobs[index].araziTarihi = inp.value; saveJobs(jobs); renderAll(); renderFieldPlan(); await pushUpsertToCloud(jobs[index], false);
+}
+
+function generateNextDosyaNo(jobs, yearStr) {
+  const y = yearStr || String(new Date().getFullYear());
+  let maxSeq = 0;
+  (jobs || []).forEach(j => { const m = String(j.dosyaNo||"").trim().match(/^(\d{4})[-_/](\d+)$/); if (m && m[1] === y) maxSeq = Math.max(maxSeq, parseInt(m[2], 10)); });
+  return `${y}-${String(maxSeq + 1).padStart(3, "0")}`;
+}
+function toggleManualDosyaNo() {
+  const chk = document.getElementById("fDosyaManual"), inp = document.getElementById("fDosyaNo");
+  inp.readOnly = !chk.checked; inp.style.background = chk.checked ? "#fff" : "#f8fafc";
+  if (chk.checked) inp.focus();
+  else { const idx = Number(document.getElementById("editIndex").value), jobs = loadJobs(); inp.value = idx >= 0 && jobs[idx] ? jobs[idx].dosyaNo : generateNextDosyaNo(jobs, (document.getElementById("fKayit").value||"").slice(0,4)); }
+}
+function onKayitDateChange() {
+  if (Number(document.getElementById("editIndex").value) < 0 && !document.getElementById("fDosyaManual").checked) {
+    document.getElementById("fDosyaNo").value = generateNextDosyaNo(loadJobs(), (document.getElementById("fKayit").value||"").slice(0,4));
+  }
+}
+function openJobModal(index = -1) {
+  populateSelects(); const jobs = loadJobs(); document.getElementById("jobForm").reset(); document.getElementById("editIndex").value = index;
+  document.getElementById("fIsTuruCustom").style.display = "none"; document.getElementById("fPersonelCustom").style.display = "none";
+  document.getElementById("fDosyaManual").checked = false; document.getElementById("fDosyaNo").readOnly = true; document.getElementById("fDosyaNo").style.background = "#f8fafc";
+  if (index >= 0 && jobs[index]) {
+    const j = jobs[index];
+    document.getElementById("jobModalTitle").textContent = "Dosya Düzenle";
+    ["fDosyaNo","fKayit","fIlce","fMahalle","fAda","fParsel","fMalik","fTelefon","fAsama","fAraziTarihi","fAnlasilan","fTahsil","fAciklama"].forEach(id => {
+      const map = { fDosyaNo:"dosyaNo",fKayit:"kayitTarihi",fIlce:"ilce",fMahalle:"mahalle",fAda:"ada",fParsel:"parsel",fMalik:"malik",fTelefon:"telefon",fAsama:"asama",fAraziTarihi:"araziTarihi",fAnlasilan:"anlasilan",fTahsil:"tahsil",fAciklama:"aciklama" };
+      document.getElementById(id).value = j[map[id]] ?? (id==="fAsama"?STAGES[0]:"");
+    });
+    const selT = document.getElementById("fIsTuruSelect");
+    if ([...selT.options].some(o => o.value === j.isTuru)) selT.value = j.isTuru; else { selT.value = "__CUSTOM__"; document.getElementById("fIsTuruCustom").style.display = "block"; document.getElementById("fIsTuruCustom").value = j.isTuru; }
+    const selP = document.getElementById("fPersonelSelect");
+    if ([...selP.options].some(o => o.value === j.personel)) selP.value = j.personel; else { selP.value = "__CUSTOM__"; document.getElementById("fPersonelCustom").style.display = "block"; document.getElementById("fPersonelCustom").value = j.personel; }
+  } else {
+    document.getElementById("jobModalTitle").textContent = "Yeni Dosya Ekle";
+    const today = new Date().toISOString().slice(0, 10);
+    document.getElementById("fKayit").value = today;
+    document.getElementById("fDosyaNo").value = generateNextDosyaNo(jobs, today.slice(0, 4));
+  }
+  document.getElementById("jobModal").classList.add("open");
+}
+async function saveJob(e) {
+  e.preventDefault();
+  const idx = Number(document.getElementById("editIndex").value);
+  const selT = document.getElementById("fIsTuruSelect").value, isTuru = selT === "__CUSTOM__" ? document.getElementById("fIsTuruCustom").value.trim() : selT;
+  const selP = document.getElementById("fPersonelSelect").value, personel = selP === "__CUSTOM__" ? document.getElementById("fPersonelCustom").value.trim() : selP;
+  if (!isTuru || !personel) return alert("İş türü ve sorumlu personel zorunludur.");
+  const saveListsFlag = document.getElementById("fSaveLists").checked;
+  if (saveListsFlag) { const l = loadLists(); if (!l.jobTypes.includes(isTuru)) l.jobTypes.push(isTuru); if (!l.staff.includes(personel)) l.staff.push(personel); saveLists(l); }
+  const jobs = loadJobs();
+  const record = {
+    dosyaNo: document.getElementById("fDosyaNo").value.trim(), kayitTarihi: document.getElementById("fKayit").value, isTuru,
+    ilce: document.getElementById("fIlce").value.trim(), mahalle: document.getElementById("fMahalle").value.trim(),
+    ada: document.getElementById("fAda").value.trim(), parsel: document.getElementById("fParsel").value.trim(),
+    malik: document.getElementById("fMalik").value.trim(), telefon: document.getElementById("fTelefon").value.trim(),
+    personel, asama: document.getElementById("fAsama").value, araziTarihi: document.getElementById("fAraziTarihi").value,
+    sonIslem: idx >= 0 && jobs[idx] ? (jobs[idx].sonIslem || "") : new Date().toISOString().slice(0, 10),
+    anlasilan: isAdmin ? Number(document.getElementById("fAnlasilan").value || 0) : (idx >= 0 ? jobs[idx].anlasilan : 0),
+    tahsil: isAdmin ? Number(document.getElementById("fTahsil").value || 0) : (idx >= 0 ? jobs[idx].tahsil : 0),
+    aciklama: document.getElementById("fAciklama").value.trim()
+  };
+  if (idx >= 0 && jobs[idx]) jobs[idx] = record; else jobs.push(record);
+  saveJobs(jobs); closeModal("jobModal"); renderAll();
+  if (activeTab === "field") renderFieldPlan();
+  await pushUpsertToCloud(record, saveListsFlag);
+}
+async function deleteJob(index) {
+  if (index < 0 || !confirm("Bu dosyayı silmek istediğinize emin misiniz?")) return;
+  const jobs = loadJobs(), removed = jobs[index];
+  jobs.splice(index, 1); saveJobs(jobs); renderAll();
+  if (removed?.dosyaNo) await pushDeleteToCloud(removed.dosyaNo);
+}
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+function exportCSV() {
+  const jobs = getFilteredJobs();
+  const headers = ["Dosya No","Kayıt Tarihi","İş Türü","İlçe","Mahalle","Ada","Parsel","Malik","Sorumlu Personel","Dosya Aşaması","İrtibat Numarası","Açıklama", ...(isAdmin ? ["Anlaşılan (₺)","Tahsil Edilen (₺)","Kalan Bakiye (₺)"] : [])];
+  const lines = [headers.join(";")].concat(jobs.map(j => {
+    const row = [j.dosyaNo,j.kayitTarihi,j.isTuru,j.ilce,j.mahalle,j.ada,j.parsel,j.malik,j.personel,j.asama,j.telefon,j.aciklama];
+    if (isAdmin) row.push(j.anlasilan||0, j.tahsil||0, (j.anlasilan||0)-(j.tahsil||0));
+    return row.map(v => `"${String(v ?? "").replace(/"/g,'""')}"`).join(";");
+  }));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" }));
+  a.download = "SHKM_Dosya_Takip.csv"; a.click();
+}
+
+setupPWA();
+applyRoleUI();
+renderAll();
+renderFieldPlan();
+if (hasCloud()) syncFromCloud();
+</script>
+</body>
+</html>
